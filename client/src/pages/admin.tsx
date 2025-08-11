@@ -71,10 +71,10 @@ export default function AdminPanel() {
   });
 
   // Statistikalar
-  const totalProducts = products?.length || 0;
-  const totalOrders = orders?.length || 0;
-  const totalRevenue = orders?.reduce((sum: number, order: Order) => sum + parseFloat(order.totalAmount), 0) || 0;
-  const activeProducts = products?.filter((p: Product) => p.isActive).length || 0;
+  const totalProducts = Array.isArray(products) ? products.length : 0;
+  const totalOrders = Array.isArray(orders) ? orders.length : 0;
+  const totalRevenue = Array.isArray(orders) ? orders.reduce((sum: number, order: Order) => sum + parseFloat(order.totalAmount), 0) : 0;
+  const activeProducts = Array.isArray(products) ? products.filter((p: Product) => p.isActive).length : 0;
 
   // Blog yaratish
   const [newBlogPost, setNewBlogPost] = useState({
@@ -175,7 +175,7 @@ export default function AdminPanel() {
                   <MessageSquare className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{blogPosts?.length || 0}</div>
+                  <div className="text-2xl font-bold">{Array.isArray(blogPosts) ? blogPosts.length : 0}</div>
                   <p className="text-xs text-muted-foreground">
                     AI orqali yaratilgan
                   </p>
@@ -190,7 +190,7 @@ export default function AdminPanel() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {orders?.slice(0, 5).map((order: Order) => (
+                    {Array.isArray(orders) && orders.slice(0, 5).map((order: Order) => (
                       <div key={order.id} className="flex items-center justify-between">
                         <div>
                           <p className="font-medium">#{order.id.slice(0, 8)}</p>
@@ -216,7 +216,7 @@ export default function AdminPanel() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {products?.slice(0, 5).map((product: Product) => (
+                    {Array.isArray(products) && products.slice(0, 5).map((product: Product) => (
                       <div key={product.id} className="flex items-center justify-between">
                         <div>
                           <p className="font-medium">{product.name}</p>
