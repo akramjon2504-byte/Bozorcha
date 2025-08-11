@@ -51,7 +51,7 @@ export const products = pgTable("products", {
   aiDescription: text("ai_description"), // AI-generated description
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   originalPrice: decimal("original_price", { precision: 10, scale: 2 }),
-  images: jsonb("images").$type<string[]>().notNull().default('[]'),
+  images: jsonb("images").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   isOrganic: boolean("is_organic").notNull().default(false),
   isNew: boolean("is_new").notNull().default(false),
   isFeatured: boolean("is_featured").notNull().default(false),
