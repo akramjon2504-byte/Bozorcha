@@ -153,7 +153,7 @@ export default function Header() {
       <nav className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center space-x-8 py-4 overflow-x-auto">
-            {categories?.map((category: any) => (
+            {Array.isArray(categories) ? categories.map((category: any) => (
               <Link 
                 key={category.id} 
                 href={`/products?category=${category.id}`}
@@ -164,7 +164,7 @@ export default function Header() {
                   <span>{category.name}</span>
                 </div>
               </Link>
-            ))}
+            )) : null}
           </div>
         </div>
       </nav>

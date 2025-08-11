@@ -80,7 +80,7 @@ export default function Home() {
               <div key={i} className="bg-gray-200 rounded-2xl h-80 animate-pulse" />
             ))}
           </div>
-        ) : categories?.length ? (
+        ) : Array.isArray(categories) && categories.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {categories.slice(0, 4).map((category: any) => (
               <CategoryCard 
@@ -124,7 +124,7 @@ export default function Home() {
               <div key={i} className="bg-gray-200 rounded-2xl h-96 animate-pulse" />
             ))}
           </div>
-        ) : featuredProducts?.length ? (
+        ) : Array.isArray(featuredProducts) && featuredProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {featuredProducts.slice(0, 4).map((product: any) => (
               <ProductCard key={product.id} product={product} />
@@ -165,7 +165,7 @@ export default function Home() {
                 <div key={i} className="bg-gray-200 rounded-2xl h-64 animate-pulse" />
               ))}
             </div>
-          ) : featuredSellers?.length ? (
+          ) : Array.isArray(featuredSellers) && featuredSellers.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {featuredSellers.slice(0, 3).map((seller: any) => (
                 <SellerCard 
@@ -210,7 +210,7 @@ export default function Home() {
               <div key={i} className="bg-gray-200 rounded-2xl h-96 animate-pulse" />
             ))}
           </div>
-        ) : blogPosts?.length ? (
+        ) : Array.isArray(blogPosts) && blogPosts.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {blogPosts.slice(0, 3).map((post: any) => (
               <BlogCard key={post.id} post={post} />

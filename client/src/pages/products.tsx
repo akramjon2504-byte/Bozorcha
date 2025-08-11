@@ -78,11 +78,11 @@ export default function Products() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">Barcha kategoriyalar</SelectItem>
-                  {categories?.map((category: any) => (
+                  {Array.isArray(categories) ? categories.map((category: any) => (
                     <SelectItem key={category.id} value={category.id}>
                       {category.name}
                     </SelectItem>
-                  ))}
+                  )) : null}
                 </SelectContent>
               </Select>
               
@@ -112,7 +112,7 @@ export default function Products() {
               )}
               {selectedCategory && (
                 <Badge variant="secondary" className="flex items-center gap-1">
-                  Kategoriya: {categories?.find((c: any) => c.id === selectedCategory)?.name}
+                  Kategoriya: {Array.isArray(categories) ? categories.find((c: any) => c.id === selectedCategory)?.name : ''}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -176,7 +176,7 @@ export default function Products() {
         {/* Results Count */}
         <div className="mb-6">
           <p className="text-gray-600" data-testid="text-results-count">
-            {isLoading ? 'Yuklanmoqda...' : `${filteredProducts.length} ta mahsulot topildi`}
+            {isLoading ? 'Yuklanmoqda...' : `${Array.isArray(filteredProducts) ? filteredProducts.length : 0} ta mahsulot topildi`}
           </p>
         </div>
 
@@ -187,7 +187,7 @@ export default function Products() {
               <div key={i} className="bg-gray-200 rounded-2xl h-96 animate-pulse" />
             ))}
           </div>
-        ) : filteredProducts.length > 0 ? (
+        ) : Array.isArray(filteredProducts) && filteredProducts.length > 0 ? (
           <div className={`grid gap-6 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
             {filteredProducts.map((product: any) => (
               <ProductCard key={product.id} product={product} />
@@ -213,7 +213,7 @@ export default function Products() {
         )}
 
         {/* Load More */}
-        {filteredProducts.length > 0 && (
+        {Array.isArray(filteredProducts) && filteredProducts.length > 0 && (
           <div className="text-center mt-12">
             <Button variant="outline" className="px-8 py-3" data-testid="button-load-more">
               Ko'proq yuklash

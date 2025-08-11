@@ -135,7 +135,7 @@ export default function ProductDetail() {
     return stars;
   };
 
-  const images = product.images && product.images.length > 0 
+  const images = product?.images && Array.isArray(product.images) && product.images.length > 0 
     ? product.images 
     : ['https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600'];
 
@@ -158,7 +158,7 @@ export default function ProductDetail() {
             <div className="aspect-square rounded-2xl overflow-hidden bg-gray-100">
               <img
                 src={images[selectedImage]}
-                alt={product.name}
+                alt={product?.name || 'Mahsulot rasmi'}
                 className="w-full h-full object-cover"
                 data-testid="img-product-main"
               />
@@ -176,7 +176,7 @@ export default function ProductDetail() {
                   >
                     <img
                       src={image}
-                      alt={`${product.name} ${index + 1}`}
+                      alt={`${product?.name || 'Mahsulot'} ${index + 1}`}
                       className="w-full h-full object-cover"
                     />
                   </button>
@@ -189,16 +189,16 @@ export default function ProductDetail() {
           <div className="space-y-6">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                {product.isNew && <Badge className="bg-uzbek-green">Yangi</Badge>}
-                {product.isOrganic && <Badge className="bg-uzbek-green">Organik</Badge>}
-                {product.isFeatured && <Badge className="bg-uzbek-amber">Mashhur</Badge>}
+                {product?.isNew && <Badge className="bg-uzbek-green">Yangi</Badge>}
+                {product?.isOrganic && <Badge className="bg-uzbek-green">Organik</Badge>}
+                {product?.isFeatured && <Badge className="bg-uzbek-amber">Mashhur</Badge>}
               </div>
               <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-product-name">
-                {product.name}
+                {product?.name || 'Mahsulot nomi'}
               </h1>
-              <Link href={`/sellers/${product.seller.id}`} data-testid="link-seller-profile">
+              <Link href={`/sellers/${product?.seller?.id || ''}`} data-testid="link-seller-profile">
                 <p className="text-lg text-uzbek-blue hover:text-blue-700 cursor-pointer">
-                  {product.seller.businessName || product.seller.user.fullName}
+                  {product?.seller?.businessName || product?.seller?.user?.fullName || 'Sotuvchi'}
                 </p>
               </Link>
             </div>
@@ -206,22 +206,22 @@ export default function ProductDetail() {
             {/* Rating */}
             <div className="flex items-center gap-2">
               <div className="flex">
-                {renderStars(parseFloat(product.rating))}
+                {renderStars(parseFloat(product?.rating || '0'))}
               </div>
               <span className="text-lg font-medium" data-testid="text-product-rating">
-                {product.rating}
+                {product?.rating || '0'}
               </span>
               <span className="text-gray-500" data-testid="text-review-count">
-                ({product.totalReviews} ta sharh)
+                ({product?.totalReviews || 0} ta sharh)
               </span>
             </div>
 
             {/* Price */}
             <div className="flex items-center gap-4">
               <span className="text-3xl font-bold text-gray-900" data-testid="text-product-price">
-                {formatPrice(product.price)} so'm
+                {formatPrice(product?.price || '0')} so'm
               </span>
-              {product.originalPrice && (
+              {product?.originalPrice && (
                 <span className="text-xl text-gray-500 line-through" data-testid="text-original-price">
                   {formatPrice(product.originalPrice)} so'm
                 </span>
@@ -232,7 +232,7 @@ export default function ProductDetail() {
             <div>
               <h3 className="text-lg font-semibold mb-2">Tavsif</h3>
               <p className="text-gray-600" data-testid="text-product-description">
-                {product.description || product.aiDescription}
+                {product?.description || product?.aiDescription || 'Mahsulot tavsifi mavjud emas'}
               </p>
             </div>
 
@@ -290,10 +290,10 @@ export default function ProductDetail() {
             {/* Reviews List */}
             <div className="lg:col-span-2">
               <h2 className="text-2xl font-bold mb-6" data-testid="text-reviews-title">
-                Mijozlar sharhlari ({product.reviews?.length || 0})
+                Mijozlar sharhlari ({Array.isArray(product?.reviews) ? product.reviews.length : 0})
               </h2>
               
-              {product.reviews && product.reviews.length > 0 ? (
+              {Array.isArray(product?.reviews) && product.reviews.length > 0 ? (
                 <div className="space-y-6">
                   {product.reviews.map((review: any) => (
                     <Card key={review.id} data-testid={`card-review-${review.id}`}>
@@ -305,14 +305,14 @@ export default function ProductDetail() {
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-2">
                               <span className="font-medium" data-testid={`text-reviewer-name-${review.id}`}>
-                                {review.user.fullName}
+                                {review?.user?.fullName || 'Mijoz'}
                               </span>
                               <div className="flex">
-                                {renderStars(review.rating)}
+                                {renderStars(review?.rating || 0)}
                               </div>
                             </div>
                             <p className="text-gray-600" data-testid={`text-review-comment-${review.id}`}>
-                              {review.comment}
+                              {review?.comment || ''}
                             </p>
                           </div>
                         </div>
