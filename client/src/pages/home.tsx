@@ -7,6 +7,7 @@ import ProductCard from "@/components/product/product-card";
 import CategoryCard from "@/components/product/category-card";
 import SellerCard from "@/components/seller/seller-card";
 import BlogCard from "@/components/blog/blog-card";
+import MetaTags from "@/components/seo/meta-tags";
 
 export default function Home() {
   const { data: categories, isLoading: categoriesLoading } = useQuery({
@@ -26,7 +27,14 @@ export default function Home() {
   });
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <>
+      <MetaTags 
+        title="Bozorcha - O'zbek ishlab chiqaruvchilar uchun elektron bozor"
+        description="O'zbekiston bo'ylab mahalliy ishlab chiqaruvchilar, fermerlar va hunarmandlar uchun zamonaviy elektron tijorat platformasi. Sifatli mahsulotlar va xizmatlarni onlayn xarid qiling."
+        keywords="o'zbek bozor, elektron tijorat, mahalliy ishlab chiqaruvchilar, fermerlar, hunarmandchilik, onlayn savdo, o'zbekiston"
+        type="website"
+      />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       {/* Hero Section */}
       <section className="py-8">
         <div className="relative rounded-2xl overflow-hidden">
@@ -272,6 +280,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

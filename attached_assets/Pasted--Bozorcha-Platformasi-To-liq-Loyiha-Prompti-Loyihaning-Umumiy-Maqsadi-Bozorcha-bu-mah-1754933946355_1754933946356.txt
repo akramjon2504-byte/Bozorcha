@@ -1,0 +1,138 @@
+📦 Bozorcha Platformasi — To‘liq Loyiha Prompti
+
+🧠 Loyihaning Umumiy Maqsadi
+
+Bozorcha — bu mahalliy tadbirkorlar, fermerlar va hunarmandlar uchun mo‘ljallangan zamonaviy e-commerce platforma. Maqsad: ularning mahsulotlarini onlayn tarzda qulay, ishonchli va intuitiv interfeys orqali sotish imkonini yaratish.
+
+---
+
+🧱 Texnologik Stack
+
+| Qism | Texnologiya |
+|------|-------------|
+| Frontend | React + Tailwind CSS |
+| Backend | Node.js + Express |
+| Ma’lumotlar bazasi | PostgreSQL |
+| AI integratsiyasi | OpenAI GPT-4 + Gemini 1.5 Flash API |
+| Workflow avtomatlashtirish | Make.com |
+| Hosting | Replit (ishlab chiqish), Render.com (deploy) |
+
+---
+
+🌐 Til Talablari
+
+- Interfeys: O‘zbek tilida
+- Keyinchalik rus va ingliz tillari qo‘shilishi uchun i18n struktura tayyorlanadi
+- Promptlar, izohlar, va foydalanuvchi matnlari o‘zbek tilida yoziladi
+
+---
+
+🧩 Modul Struktura
+
+1. Frontend Modul
+- Sahifalar:
+  - Bosh sahifa (banner, ommabop mahsulotlar, yangi kelganlar, blog preview)
+  - Mahsulotlar ro‘yxati (kategoriya, filtr, qidiruv)
+  - Mahsulot sahifasi (galereya, narx, tavsif, sotuvchi, AI tavsifi)
+  - Savatcha
+  - Checkout
+  - Blog ro‘yxati
+  - Blog post sahifasi
+  - Ro‘yxatdan o‘tish / Kirish
+  - Profil sahifasi
+  - 404 sahifa
+- Komponentlar:
+  - Navbar, Footer, ProductCard, CategoryList, TestimonialSlider, CartItem, CheckoutForm, BlogCard
+- Dizayn:
+  - Mobile-first, responsive
+  - Tailwind breakpoints
+  - Dark mode (ixtiyoriy)
+  - Mahalliy madaniyatga mos ranglar va ikonlar
+
+2. Backend Modul
+- RESTful API’lar:
+  - Mahsulotlar, kategoriyalar, foydalanuvchilar, buyurtmalar
+- Middleware:
+  - Auth (JWT), error handling, validation
+- Xavfsizlik:
+  - Rate limiting, input sanitization, HTTPS
+- Stripe yoki mahalliy to‘lov tizimlariga tayyor endpointlar
+
+3. Admin Panel Modul
+- CRUD: Mahsulotlar, kategoriyalar, foydalanuvchilar, buyurtmalar
+- Statistikalar: Savdo, trafik, eng ko‘p ko‘rilgan mahsulotlar
+- SEO sozlamalari: Meta taglar, pixel joylash
+- AI yordamchi: Sotuv tahlili, tavsiyalar
+
+4. AI Blog Generator Modul
+- Gemini 1.5 Flash API orqali:
+  - Kuniga 5–10 ta maqola
+  - Mavzular: biznes, ishlab chiqarish, savdo, eksport
+  - SEO optimallashtirilgan
+- Telegram postlar: Kuniga 2 ta reklama xabari
+- Blog preview komponenti frontendda ko‘rsatiladi
+
+5. AI Marketing Modul
+- GPT-4 orqali:
+  - Mahsulot tavsifi generatsiyasi
+  - Email/SMS kampaniyalar
+  - Foydalanuvchi segmentatsiyasi asosida personalizatsiya
+- Admin panelda AI tavsiyalar: “Bu mahsulotni Instagram’da reklama qilish uchun quyidagilarni bajaring…”
+
+6. Integratsiyalar Modul
+- To‘lov tizimlari:
+  - Uzcard, Humo, Payme, Click, VISA, Mastercard
+- Yetkazib berish:
+  - Fargo API (narx hisoblash, tracking)
+- Google Search Console:
+  - Meta tag verification
+  - Sitemap.xml
+  - Crawl error monitoring
+
+7. Security & Performance Modul
+- HTTPS, CORS, Helmet
+- SQL injection va XSS himoyasi
+- Lazy loading, code splitting
+- SEO: meta taglar, alt text, sitemap
+
+---
+
+🤖 AI Rollari
+
+| AI | Vazifasi |
+|----|----------|
+| GPT-4 | Mahsulot tavsifi, chatbot, statistik tahlil |
+| Gemini 1.5 Flash | Blog postlar, marketing tavsiyalari |
+| Make.com | Email/SMS, Telegram postlar, avtomatik triggerlar |
+
+---
+
+⚠️ Cheklovlar
+
+- Har bir modul alohida bajariladi
+- AI hech qachon o‘z-o‘zidan kod yozishni boshlamaydi
+- Harakat faqat “Endi [modul nomi]ga o‘tamiz” degan buyruqdan so‘ng boshlanadi
+- Har bir modul yakunida audit va takliflar beriladi
+- Kodlar o‘zbek tilida izohlanishi mumkin — AI tushunishi kerak
+
+---
+
+🔍 Audit Qoidalari
+
+- Har bir kod blok mustaqil tekshiriladi
+- Format:
+  - 🧪 Xatolar
+  - 🛠 Takliflar
+  - 💡 Yaxshilangan kod
+  - 📊 Baholash
+- AI faqat siz bergan kodni tahlil qiladi — boshqa fayllarga murojaat qilmaydi
+
+---
+
+📌 Ishlash Tartibi
+
+1. Siz umumiy promptni berasiz (mana shu hujjat)
+2. Har bir modul uchun alohida prompt yoziladi
+3. Har bir modul tugagach, keyingisiga o‘tiladi
+4. Har bir modul yakunida audit va takliflar olinadi
+5. Loyihaning barcha qismlari yakunlangach, deploy bosqichiga o‘tiladi

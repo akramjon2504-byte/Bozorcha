@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Heart, ShoppingCart, Search, Menu, User, Store } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import Navigation from "./navigation";
 
 export default function Header() {
   const [location] = useLocation();

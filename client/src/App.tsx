@@ -10,6 +10,9 @@ import ProductDetail from "./pages/product-detail";
 import Cart from "./pages/cart";
 import Blog from "./pages/blog";
 import SellerProfile from "./pages/seller-profile";
+import AdminPanel from "./pages/admin";
+import PaymentsPage from "./pages/payments";
+import SecurityPage from "./pages/security";
 import Header from "@/components/layout/header";
 import Footer from "@/components/layout/footer";
 import ChatbotWidget from "@/components/chat/chatbot-widget";
@@ -24,6 +27,9 @@ function Router() {
       <Route path="/blog" component={Blog} />
       <Route path="/blog/:id" component={Blog} />
       <Route path="/sellers/:id" component={SellerProfile} />
+      <Route path="/admin" component={AdminPanel} />
+      <Route path="/payments" component={PaymentsPage} />
+      <Route path="/security" component={SecurityPage} />
       <Route component={NotFound} />
     </Switch>
   );

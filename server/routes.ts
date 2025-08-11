@@ -71,7 +71,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!data.aiDescription && data.name && data.categoryId) {
         const category = await storage.getCategory(data.categoryId);
         if (category) {
-          data.aiDescription = await generateProductDescription(data.name, category.name, data.description);
+          data.aiDescription = await generateProductDescription(data.name, category.name, data.description || undefined);
         }
       }
       
@@ -187,7 +187,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })),
       }).parse(req.body);
       
-      const createdOrder = await storage.createOrder(order, items);
+      const itemsWithOrderId = items.map(item => ({
+        ...item,
+        orderId: '' // Will be set by storage layer
+      }));
+      const createdOrder = await storage.createOrder(order, itemsWithOrderId);
       
       // Clear user's cart after successful order
       await storage.clearCart(order.userId);
@@ -243,6 +247,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(post);
     } catch (error) {
       res.status(400).json({ message: "Blog yaratishda xatolik yuz berdi" });
+    }
+  });
+
+  // Admin routes
+  app.post("/api/admin/generate-blog", async (req, res) => {
+    try {
+      const { topic, category } = z.object({
+        topic: z.string(),
+        category: z.string()
+      }).parse(req.body);
+      
+      // Gemini yoki OpenAI orqali blog yaratish
+      try {
+        const { generateBlogWithGemini } = await import("./gemini");
+        const blogContent = await generateBlogWithGemini(topic, category);
+        
+        const blogPost = await storage.createBlogPost({
+          title: blogContent.title,
+          content: blogContent.content,
+          excerpt: blogContent.excerpt,
+          category: category,
+          image: blogContent.image,
+          isAiGenerated: true,
+          isPublished: true
+        });
+        
+        res.json(blogPost);
+      } catch (geminiError) {
+        // Fallback to OpenAI if Gemini fails
+        const blogContent = await generateBlogPost(topic, category);
+        
+        const blogPost = await storage.createBlogPost({
+          title: blogContent.title,
+          content: blogContent.content,
+          excerpt: blogContent.excerpt,
+          category: category,
+          image: blogContent.image,
+          isAiGenerated: true,
+          isPublished: true
+        });
+        
+        res.json(blogPost);
+      }
+    } catch (error) {
+      console.error("Blog yaratish xatosi:", error);
+      res.status(500).json({ message: "Blog yaratishda xatolik yuz berdi" });
     }
   });
 
