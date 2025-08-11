@@ -135,13 +135,6 @@ export class DatabaseStorage implements IStorage {
 
   // Products
   async getProducts(filters: { categoryId?: string; sellerId?: string; search?: string; limit?: number } = {}): Promise<(Product & { seller: Seller & { user: User }; category: Category })[]> {
-    let query = db
-      .select()
-      .from(products)
-      .leftJoin(sellers, eq(products.sellerId, sellers.id))
-      .leftJoin(users, eq(sellers.userId, users.id))
-      .leftJoin(categories, eq(products.categoryId, categories.id));
-
     const conditions = [eq(products.isActive, true)];
 
     if (filters.categoryId) {
@@ -156,15 +149,18 @@ export class DatabaseStorage implements IStorage {
       conditions.push(ilike(products.name, `%${filters.search}%`));
     }
 
-    query = query.where(and(...conditions));
+    const baseQuery = db
+      .select()
+      .from(products)
+      .leftJoin(sellers, eq(products.sellerId, sellers.id))
+      .leftJoin(users, eq(sellers.userId, users.id))
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(and(...conditions))
+      .orderBy(desc(products.createdAt));
 
-    if (filters.limit) {
-      query = query.limit(filters.limit);
-    }
-
-    query = query.orderBy(desc(products.createdAt));
-
-    const result = await query;
+    const result = filters.limit 
+      ? await baseQuery.limit(filters.limit)
+      : await baseQuery;
 
     return result.map(row => ({
       ...row.products,
@@ -230,7 +226,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProduct(insertProduct: InsertProduct): Promise<Product> {
-    const [product] = await db.insert(products).values(insertProduct).returning();
+    const [product] = await db.insert(products).values([insertProduct]).returning();
     return product;
   }
 
@@ -251,7 +247,7 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(cartItems.createdAt));
 
     return result.map(row => ({
-      ...row.cart_items,
+      ...row.cart_items!,
       product: {
         ...row.products!,
         seller: {
@@ -286,15 +282,9 @@ export class DatabaseStorage implements IStorage {
 
   // Orders
   async getOrders(userId?: string): Promise<(Order & { items: (OrderItem & { product: Product })[] })[]> {
-    let query = db.select().from(orders);
-    
-    if (userId) {
-      query = query.where(eq(orders.userId, userId));
-    }
-
-    query = query.orderBy(desc(orders.createdAt));
-
-    const ordersResult = await query;
+    const ordersResult = userId 
+      ? await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt))
+      : await db.select().from(orders).orderBy(desc(orders.createdAt));
 
     const ordersWithItems = await Promise.all(
       ordersResult.map(async (order) => {
@@ -307,7 +297,7 @@ export class DatabaseStorage implements IStorage {
         return {
           ...order,
           items: itemsResult.map(row => ({
-            ...row.order_items,
+            ...row.order_items!,
             product: row.products!,
           })),
         };
@@ -330,7 +320,7 @@ export class DatabaseStorage implements IStorage {
     return {
       ...order,
       items: itemsResult.map(row => ({
-        ...row.order_items,
+        ...row.order_items!,
         product: row.products!,
       })),
     };
