@@ -83,6 +83,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Sellers routes
+  app.get("/api/sellers", async (req, res) => {
+    try {
+      const sellers = await storage.getFeaturedSellers(); // For now, return featured sellers for /api/sellers
+      res.json(sellers);
+    } catch (error) {
+      res.status(500).json({ message: "Sotuvchilarni yuklashda xatolik yuz berdi" });
+    }
+  });
+
   app.get("/api/sellers/featured", async (req, res) => {
     try {
       const sellers = await storage.getFeaturedSellers();
@@ -101,6 +110,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(seller);
     } catch (error) {
       res.status(500).json({ message: "Sotuvchini yuklashda xatolik yuz berdi" });
+    }
+  });
+
+  app.post("/api/sellers", async (req, res) => {
+    try {
+      const data = insertSellerSchema.parse(req.body);
+      const seller = await storage.createSeller(data);
+      res.json(seller);
+    } catch (error) {
+      res.status(400).json({ message: "Noto'g'ri ma'lumotlar" });
     }
   });
 
