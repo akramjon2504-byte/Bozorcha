@@ -1,11 +1,15 @@
 import { 
   users, sellers, categories, products, cartItems, orders, orderItems, blogPosts, reviews,
+  sessions, payments, chatMessages, fileUploads, adminLogs,
   type User, type InsertUser, type Seller, type InsertSeller, type Category, type InsertCategory,
   type Product, type InsertProduct, type CartItem, type InsertCartItem, type Order, type InsertOrder,
-  type OrderItem, type InsertOrderItem, type BlogPost, type InsertBlogPost, type Review, type InsertReview
+  type OrderItem, type InsertOrderItem, type BlogPost, type InsertBlogPost, type Review, type InsertReview,
+  type Session, type InsertSession, type Payment, type InsertPayment, type ChatMessage, type InsertChatMessage,
+  type FileUpload, type InsertFileUpload, type AdminLog, type InsertAdminLog
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, ilike, sql } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
   // Users
@@ -53,6 +57,41 @@ export interface IStorage {
 
   // Reviews
   createReview(review: InsertReview): Promise<Review>;
+
+  // Authentication
+  createSession(session: InsertSession): Promise<Session>;
+  getSessionByToken(token: string): Promise<Session & { user: User } | undefined>;
+  deleteSession(token: string): Promise<void>;
+  deleteUserSessions(userId: string): Promise<void>;
+  hashPassword(password: string): Promise<string>;
+  verifyPassword(password: string, hash: string): Promise<boolean>;
+
+  // Payments
+  createPayment(payment: InsertPayment): Promise<Payment>;
+  getPayment(id: string): Promise<Payment | undefined>;
+  getPaymentsByOrder(orderId: string): Promise<Payment[]>;
+  updatePaymentStatus(id: string, status: string, providerTransactionId?: string): Promise<Payment>;
+
+  // Chat
+  getChatMessages(limit?: number): Promise<(ChatMessage & { user?: User })[]>;
+  createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+  createBotMessage(message: string, metadata?: any): Promise<ChatMessage>;
+
+  // File Uploads
+  createFileUpload(upload: InsertFileUpload): Promise<FileUpload>;
+  getFileUpload(id: string): Promise<FileUpload | undefined>;
+  deleteFileUpload(id: string): Promise<void>;
+
+  // Admin
+  createAdminLog(log: InsertAdminLog): Promise<AdminLog>;
+  getAdminLogs(limit?: number): Promise<(AdminLog & { admin: User })[]>;
+  getStats(): Promise<{
+    totalUsers: number;
+    totalSellers: number;
+    totalProducts: number;
+    totalOrders: number;
+    totalRevenue: string;
+  }>;
 }
 
 export class MemoryStorage implements IStorage {
@@ -65,6 +104,11 @@ export class MemoryStorage implements IStorage {
   private orderItems: OrderItem[] = [];
   private blogPosts: BlogPost[] = [];
   private reviews: Review[] = [];
+  private sessions: Session[] = [];
+  private payments: Payment[] = [];
+  private chatMessages: ChatMessage[] = [];
+  private fileUploads: FileUpload[] = [];
+  private adminLogs: AdminLog[] = [];
 
   constructor() {
     this.seedData();
@@ -84,11 +128,12 @@ export class MemoryStorage implements IStorage {
     ];
     this.categories = categoryData;
 
-    // Seed users
+    // Seed users (including admin)
     const userData = [
       { id: "user1", username: "ali_fermer", email: "ali@example.com", password: "password123", fullName: "Ali Karimov", phone: "+998901234567", avatar: null, role: "seller", isActive: true, createdAt: new Date() },
       { id: "user2", username: "fatima_oshpaz", email: "fatima@example.com", password: "password123", fullName: "Fatima Rahimova", phone: "+998901234568", avatar: null, role: "seller", isActive: true, createdAt: new Date() },
       { id: "user3", username: "customer1", email: "customer@example.com", password: "password123", fullName: "Bobijon Toshpulatov", phone: "+998901234569", avatar: null, role: "customer", isActive: true, createdAt: new Date() },
+      { id: "admin1", username: "admin", email: "admin@bozorcha.uz", password: "admin123", fullName: "Admin Bozorcha", phone: "+998900000000", avatar: null, role: "admin", isActive: true, createdAt: new Date() },
     ];
     this.users = userData;
 
@@ -372,11 +417,12 @@ export class MemoryStorage implements IStorage {
       : this.orders;
 
     return filteredOrders.map(order => {
-      const orderItemsList = this.orderItems.filter(item => item.orderId === order.id);
-      const items = orderItemsList.map(orderItem => {
-        const product = this.products.find(p => p.id === orderItem.productId)!;
-        return { ...orderItem, product };
-      });
+      const items = this.orderItems
+        .filter(item => item.orderId === order.id)
+        .map(item => {
+          const product = this.products.find(p => p.id === item.productId)!;
+          return { ...item, product };
+        });
 
       return { ...order, items };
     });
@@ -386,11 +432,12 @@ export class MemoryStorage implements IStorage {
     const order = this.orders.find(o => o.id === id);
     if (!order) return undefined;
 
-    const orderItemsList = this.orderItems.filter(item => item.orderId === id);
-    const items = orderItemsList.map(orderItem => {
-      const product = this.products.find(p => p.id === orderItem.productId)!;
-      return { ...orderItem, product };
-    });
+    const items = this.orderItems
+      .filter(item => item.orderId === order.id)
+      .map(item => {
+        const product = this.products.find(p => p.id === item.productId)!;
+        return { ...item, product };
+      });
 
     return { ...order, items };
   }
@@ -423,7 +470,6 @@ export class MemoryStorage implements IStorage {
     if (!order) throw new Error("Order not found");
     
     order.status = status;
-    // Note: Order schema doesn't have updatedAt field
     return order;
   }
 
@@ -488,6 +534,195 @@ export class MemoryStorage implements IStorage {
 
     return review;
   }
+
+  // Authentication methods
+  async hashPassword(password: string): Promise<string> {
+    return bcrypt.hash(password, 10);
+  }
+
+  async verifyPassword(password: string, hash: string): Promise<boolean> {
+    return bcrypt.compare(password, hash);
+  }
+
+  async createSession(insertSession: InsertSession): Promise<Session> {
+    const session: Session = {
+      id: this.generateId(),
+      userId: insertSession.userId,
+      token: insertSession.token,
+      expiresAt: insertSession.expiresAt,
+      createdAt: new Date(),
+    };
+    this.sessions.push(session);
+    return session;
+  }
+
+  async getSessionByToken(token: string): Promise<Session & { user: User } | undefined> {
+    const session = this.sessions.find(s => s.token === token && s.expiresAt > new Date());
+    if (!session) return undefined;
+    
+    const user = this.users.find(u => u.id === session.userId);
+    if (!user) return undefined;
+    
+    return { ...session, user };
+  }
+
+  async deleteSession(token: string): Promise<void> {
+    const index = this.sessions.findIndex(s => s.token === token);
+    if (index !== -1) {
+      this.sessions.splice(index, 1);
+    }
+  }
+
+  async deleteUserSessions(userId: string): Promise<void> {
+    this.sessions = this.sessions.filter(s => s.userId !== userId);
+  }
+
+  // Payment methods
+  async createPayment(insertPayment: InsertPayment): Promise<Payment> {
+    const payment: Payment = {
+      id: this.generateId(),
+      orderId: insertPayment.orderId,
+      userId: insertPayment.userId,
+      amount: insertPayment.amount,
+      currency: insertPayment.currency || "UZS",
+      provider: insertPayment.provider,
+      providerTransactionId: insertPayment.providerTransactionId || null,
+      status: insertPayment.status || "pending",
+      metadata: insertPayment.metadata || null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.payments.push(payment);
+    return payment;
+  }
+
+  async getPayment(id: string): Promise<Payment | undefined> {
+    return this.payments.find(p => p.id === id);
+  }
+
+  async getPaymentsByOrder(orderId: string): Promise<Payment[]> {
+    return this.payments.filter(p => p.orderId === orderId);
+  }
+
+  async updatePaymentStatus(id: string, status: string, providerTransactionId?: string): Promise<Payment> {
+    const payment = this.payments.find(p => p.id === id);
+    if (!payment) throw new Error("Payment not found");
+    
+    payment.status = status;
+    payment.updatedAt = new Date();
+    if (providerTransactionId) {
+      payment.providerTransactionId = providerTransactionId;
+    }
+    return payment;
+  }
+
+  // Chat methods
+  async getChatMessages(limit = 50): Promise<(ChatMessage & { user?: User })[]> {
+    const messages = this.chatMessages
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .slice(-limit);
+
+    return messages.map(msg => {
+      const user = msg.userId ? this.users.find(u => u.id === msg.userId) : undefined;
+      return { ...msg, user };
+    });
+  }
+
+  async createChatMessage(insertMessage: InsertChatMessage): Promise<ChatMessage> {
+    const message: ChatMessage = {
+      id: this.generateId(),
+      userId: insertMessage.userId || null,
+      message: insertMessage.message,
+      isBot: insertMessage.isBot !== undefined ? insertMessage.isBot : false,
+      metadata: insertMessage.metadata || null,
+      createdAt: new Date(),
+    };
+    this.chatMessages.push(message);
+    return message;
+  }
+
+  async createBotMessage(message: string, metadata?: any): Promise<ChatMessage> {
+    return this.createChatMessage({
+      userId: null,
+      message,
+      isBot: true,
+      metadata,
+    });
+  }
+
+  // File upload methods
+  async createFileUpload(insertUpload: InsertFileUpload): Promise<FileUpload> {
+    const upload: FileUpload = {
+      id: this.generateId(),
+      userId: insertUpload.userId || null,
+      filename: insertUpload.filename,
+      originalName: insertUpload.originalName,
+      mimeType: insertUpload.mimeType,
+      size: insertUpload.size,
+      url: insertUpload.url,
+      entityType: insertUpload.entityType || null,
+      entityId: insertUpload.entityId || null,
+      createdAt: new Date(),
+    };
+    this.fileUploads.push(upload);
+    return upload;
+  }
+
+  async getFileUpload(id: string): Promise<FileUpload | undefined> {
+    return this.fileUploads.find(f => f.id === id);
+  }
+
+  async deleteFileUpload(id: string): Promise<void> {
+    const index = this.fileUploads.findIndex(f => f.id === id);
+    if (index !== -1) {
+      this.fileUploads.splice(index, 1);
+    }
+  }
+
+  // Admin methods
+  async createAdminLog(insertLog: InsertAdminLog): Promise<AdminLog> {
+    const log: AdminLog = {
+      id: this.generateId(),
+      adminId: insertLog.adminId,
+      action: insertLog.action,
+      entityType: insertLog.entityType || null,
+      entityId: insertLog.entityId || null,
+      details: insertLog.details || null,
+      ipAddress: insertLog.ipAddress || null,
+      createdAt: new Date(),
+    };
+    this.adminLogs.push(log);
+    return log;
+  }
+
+  async getAdminLogs(limit = 100): Promise<(AdminLog & { admin: User })[]> {
+    const logs = this.adminLogs
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+
+    return logs.map(log => {
+      const admin = this.users.find(u => u.id === log.adminId)!;
+      return { ...log, admin };
+    });
+  }
+
+  async getStats(): Promise<{
+    totalUsers: number;
+    totalSellers: number;
+    totalProducts: number;
+    totalOrders: number;
+    totalRevenue: string;
+  }> {
+    const totalRevenue = this.orders.reduce((sum, order) => sum + parseFloat(order.totalAmount), 0);
+    
+    return {
+      totalUsers: this.users.filter(u => u.role === "customer").length,
+      totalSellers: this.sellers.length,
+      totalProducts: this.products.filter(p => p.isActive).length,
+      totalOrders: this.orders.length,
+      totalRevenue: totalRevenue.toFixed(2),
+    };
+  }
 }
 
 export class DatabaseStorage implements IStorage {
@@ -495,6 +730,7 @@ export class DatabaseStorage implements IStorage {
   // For now, we'll delegate to MemoryStorage in development
   private memoryStorage = new MemoryStorage();
 
+  // Delegate all methods to memory storage for now
   async getUser(id: string): Promise<User | undefined> {
     return this.memoryStorage.getUser(id);
   }
@@ -613,6 +849,88 @@ export class DatabaseStorage implements IStorage {
 
   async createReview(review: InsertReview): Promise<Review> {
     return this.memoryStorage.createReview(review);
+  }
+
+  async hashPassword(password: string): Promise<string> {
+    return this.memoryStorage.hashPassword(password);
+  }
+
+  async verifyPassword(password: string, hash: string): Promise<boolean> {
+    return this.memoryStorage.verifyPassword(password, hash);
+  }
+
+  async createSession(session: InsertSession): Promise<Session> {
+    return this.memoryStorage.createSession(session);
+  }
+
+  async getSessionByToken(token: string): Promise<Session & { user: User } | undefined> {
+    return this.memoryStorage.getSessionByToken(token);
+  }
+
+  async deleteSession(token: string): Promise<void> {
+    return this.memoryStorage.deleteSession(token);
+  }
+
+  async deleteUserSessions(userId: string): Promise<void> {
+    return this.memoryStorage.deleteUserSessions(userId);
+  }
+
+  async createPayment(payment: InsertPayment): Promise<Payment> {
+    return this.memoryStorage.createPayment(payment);
+  }
+
+  async getPayment(id: string): Promise<Payment | undefined> {
+    return this.memoryStorage.getPayment(id);
+  }
+
+  async getPaymentsByOrder(orderId: string): Promise<Payment[]> {
+    return this.memoryStorage.getPaymentsByOrder(orderId);
+  }
+
+  async updatePaymentStatus(id: string, status: string, providerTransactionId?: string): Promise<Payment> {
+    return this.memoryStorage.updatePaymentStatus(id, status, providerTransactionId);
+  }
+
+  async getChatMessages(limit?: number): Promise<(ChatMessage & { user?: User })[]> {
+    return this.memoryStorage.getChatMessages(limit);
+  }
+
+  async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    return this.memoryStorage.createChatMessage(message);
+  }
+
+  async createBotMessage(message: string, metadata?: any): Promise<ChatMessage> {
+    return this.memoryStorage.createBotMessage(message, metadata);
+  }
+
+  async createFileUpload(upload: InsertFileUpload): Promise<FileUpload> {
+    return this.memoryStorage.createFileUpload(upload);
+  }
+
+  async getFileUpload(id: string): Promise<FileUpload | undefined> {
+    return this.memoryStorage.getFileUpload(id);
+  }
+
+  async deleteFileUpload(id: string): Promise<void> {
+    return this.memoryStorage.deleteFileUpload(id);
+  }
+
+  async createAdminLog(log: InsertAdminLog): Promise<AdminLog> {
+    return this.memoryStorage.createAdminLog(log);
+  }
+
+  async getAdminLogs(limit?: number): Promise<(AdminLog & { admin: User })[]> {
+    return this.memoryStorage.getAdminLogs(limit);
+  }
+
+  async getStats(): Promise<{
+    totalUsers: number;
+    totalSellers: number;
+    totalProducts: number;
+    totalOrders: number;
+    totalRevenue: string;
+  }> {
+    return this.memoryStorage.getStats();
   }
 }
 
